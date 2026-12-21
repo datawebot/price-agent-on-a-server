@@ -1,0 +1,25 @@
+name: price-agent
+on:
+  workflow_dispatch:
+    inputs:
+      version: { description: "Which agent to run", type: choice, options: [browser, datawebot], default: browser }
+      query: { description: "Product to search", default: "usb c hub" }
+permissions: { contents: read }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+      - if: inputs.version == 'browser'
+        run: node agent.js "$QUERY"
+        env: { QUERY: "${{ inputs.query }}" }
+      - if: inputs.version == 'datawebot'
+        run: node agent-datawebot.js "$QUERY"
+        env: { QUERY: "${{ inputs.query }}", DATAWEBOT_API_KEY: "${{ secrets.DATAWEBOT_API_KEY }}" }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: results, path: out }
